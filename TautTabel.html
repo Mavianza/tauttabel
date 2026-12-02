@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TautTabel · Gabung dua CSV</title>
+  <style>:root {
+  color-scheme: light;
+  --paper: #f3f0e8;
+  --white: #fffdf8;
+  --ink: #162932;
+  --muted: #51615e;
+  --line: #d4d7ca;
+  --navy: #172d36;
+  --mint: #d8eddd;
+  --accent: #185f47;
+  --warn: #733618;
+  --warn-paper: #f8ead9;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 0; }
+button, select, input { font: inherit; }
+button, select { min-height: 43px; border-radius: 5px; }
+button { cursor: pointer; font-weight: 650; padding: 9px 14px; }
+button:disabled { cursor: default; opacity: .63; }
+:where(button, select, input, .table-scroll):focus-visible {
+  outline: 3px solid #176e53;
+  outline-offset: 3px;
+}
+p { margin: 0; }
+h1, h2, h3 { margin: 0; line-height: 1.12; }
+h1, .report-head h2, .empty h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -.04em;
+}
+.frame { width: min(1180px, calc(100% - 56px)); margin-inline: auto; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.masthead { background: var(--navy); color: #f7f9ed; }
+.mast-inner { display: flex; gap: 12px; min-height: 54px; align-items: center; justify-content: space-between; }
+.brand { display: flex; gap: 10px; align-items: center; font-weight: 750; font-size: 18px; letter-spacing: -.035em; }
+.mark { display: inline-block; position: relative; width: 24px; height: 24px; }
+.mark i { position: absolute; width: 13px; height: 13px; border: 2px solid #cce9d5; border-radius: 2px; }
+.mark i:first-child { left: 2px; top: 3px; }
+.mark i:last-child { left: 9px; top: 9px; background: #172d36; }
+.mast-context { color: #d1dfd8; font-size: .82rem; }
+.board { padding: 32px 0 22px; }
+.intro { display: flex; gap: 20px; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+h1 { font-size: clamp(2.2rem, 4.3vw, 3.45rem); }
+.intro p { color: var(--muted); line-height: 1.5; margin-top: 9px; max-width: 61ch; }
+.intro button { flex-shrink: 0; margin-bottom: 3px; }
+.secondary { border: 1px solid #708e7e; color: #194a38; background: #f6faf1; }
+.secondary:not(:disabled):hover { background: #e4efe2; }
+.primary { border: 1px solid var(--accent); color: white; background: var(--accent); }
+.primary:not(:disabled):hover { background: #114734; }
+.quiet { border: 0; color: var(--accent); background: transparent; text-decoration: underline; text-underline-offset: 3px; padding-inline: 8px; }
+.quiet:hover { background: #e7e9df; }
+
+.workspace { border: 1px solid #aebbb0; border-radius: 7px; background: var(--white); }
+.sources { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.source { padding: 17px 19px 14px; min-width: 0; }
+.source + .source { border-left: 1px solid var(--line); }
+.source-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.source-top > div { min-width: 0; }
+.source-top > button { flex: none; }
+.source h2 { font-size: 1.12rem; }
+.filename { margin-top: 5px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.file-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 11px; margin-top: 13px; }
+label { font-weight: 630; font-size: .84rem; }
+label select { display: block; width: 100%; margin-top: 5px; }
+select { color: var(--ink); border: 1px solid #9eaca2; background: #fffdf8; padding: 7px 9px; min-width: 0; text-overflow: ellipsis; }
+select:disabled { color: #53615a; background: #f1f1ea; }
+.file-note { margin-top: 10px; min-height: 1.15rem; color: var(--muted); font-size: .81rem; line-height: 1.4; overflow-wrap: anywhere; }
+.file-note[data-state="error"] { color: var(--warn); font-weight: 650; }
+.rulebar {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center;
+  border-top: 1px solid var(--line); background: #e8ede2; padding: 12px 19px;
+  border-radius: 0 0 6px 6px;
+}
+.join-control { display: flex; align-items: flex-end; gap: 14px; }
+.join-control label { min-width: 168px; }
+.join-control p { font-size: .78rem; color: var(--muted); line-height: 1.4; align-self: center; max-width: 40ch; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 43px; }
+.check input { accent-color: var(--accent); width: 17px; height: 17px; margin: 0; flex: none; }
+#run { min-width: 119px; margin-top: 16px; }
+.status-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 47px; }
+.notice { font-size: .85rem; color: var(--muted); padding: 6px 0; line-height: 1.45; overflow-wrap: anywhere; }
+.notice[data-state="error"] { color: var(--warn); font-weight: 650; }
+.notice[data-state="success"] { color: #265946; }
+.status-row .quiet { flex-shrink: 0; font-size: .84rem; }
+
+.empty { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: center; gap: 24px; border-block: 1px solid #b4bdb1; padding: 24px 0; }
+.empty h2, .report-head h2 { font-size: clamp(1.7rem, 2.8vw, 2.3rem); }
+.empty p, .report-meta { color: var(--muted); margin-top: 7px; line-height: 1.5; overflow-wrap: anywhere; }
+.empty p { max-width: 48ch; }
+.example-math { display: grid; justify-content: start; padding-left: 22px; border-left: 1px solid #a9b8a7; color: var(--muted); gap: 3px; font-size: .83rem; }
+.example-math strong { font-family: Georgia, "Times New Roman", serif; color: var(--accent); font-weight: 600; font-size: 2.85rem; letter-spacing: -.06em; }
+.report-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
+.report-meta { font-size: .82rem; max-width: 85ch; }
+.report-head button { flex: none; }
+.stale, .limit-note { margin-top: 7px; color: var(--warn); font-size: .84rem; line-height: 1.45; }
+.totals {
+  display: grid; grid-template-columns: 1.12fr 1fr 1fr 1fr;
+  background: var(--white); border: 1px solid #b5c1b3; margin: 13px 0 0;
+}
+.totals > div { padding: 12px 16px; min-width: 0; }
+.totals > div + div { border-left: 1px solid var(--line); }
+.totals .total { background: var(--mint); }
+.totals dt { font-size: .78rem; font-weight: 650; line-height: 1.3; }
+.totals dd { font-size: clamp(1.45rem, 2.45vw, 2.05rem); font-weight: 710; font-variant-numeric: tabular-nums; margin: 3px 0 0; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.report-grid { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); gap: 16px; margin-top: 18px; }
+.details { min-width: 0; background: var(--white); border-block: 1px solid #abb9ad; }
+.details-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 67px; padding: 12px 12px 10px; }
+.details-head h3 { font-size: 1.07rem; }
+.details-head p, .detail-foot { color: var(--muted); font-size: .78rem; line-height: 1.45; margin-top: 4px; }
+.group-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 0 12px 10px; }
+.group-tools input, .group-tools select { width: 100%; min-height: 43px; font-size: .82rem; }
+.group-tools select { margin: 0; }
+.group-tools input { border: 1px solid #9eaca2; border-radius: 5px; background: #fffdf8; padding: 7px 9px; color: var(--ink); }
+.table-scroll { overflow: auto; max-height: 385px; min-height: 50px; padding-bottom: 1px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .82rem; }
+td, th { text-align: left; padding: 8px 11px; border-bottom: 1px solid #e1e4d9; line-height: 1.4; }
+thead th { position: sticky; top: 0; z-index: 1; background: #e8ede2; font-weight: 690; }
+#group-table :is(td, th):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.key-value { display: block; max-width: 17ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#group-table tr[data-risk="multiply"] :is(th, td) { background: var(--warn-paper); }
+.group-mark { color: var(--warn); font-size: .72rem; font-weight: 650; display: block; margin-top: 1px; }
+#preview-table td, #preview-table th { min-width: 100px; max-width: 160px; overflow-wrap: anywhere; white-space: pre-wrap; }
+#preview-table .right-col { border-left: 2px solid #c4cdbf; }
+.absent, .input-empty { color: var(--muted); font-style: italic; }
+.detail-foot { margin: 0; padding: 9px 12px; }
+.foot { margin-top: 24px; font-size: .78rem; color: var(--muted); line-height: 1.45; }
+
+@media (max-width: 900px) {
+  .join-control { display: block; min-width: 0; }
+  .join-control p { margin-top: 5px; }
+  .report-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+
+@media (max-width: 650px) {
+  .frame { width: calc(100% - 32px); }
+  .board { padding-top: 23px; }
+  .intro, .report-head { align-items: flex-start; flex-direction: column; }
+  .intro { gap: 12px; margin-bottom: 16px; }
+  .sources { grid-template-columns: minmax(0, 1fr); }
+  .source { padding-inline: 12px; }
+  .source + .source { border-left: 0; border-top: 1px solid var(--line); }
+  .rulebar { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-inline: 12px; }
+  #run { width: 100%; margin-top: 0; }
+  .report-head { gap: 10px; }
+  .empty { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .example-math { padding-left: 14px; }
+  .totals { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .totals > div { padding-inline: 10px; }
+  .totals > div:nth-child(odd) { border-left: 0; }
+  .totals > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  td, th { padding-inline: 8px; }
+}</style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame mast-inner">
+      <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i></span>TautTabel</div>
+      <span class="mast-context">Penggabung CSV lokal</span>
+    </div>
+  </header>
+  <main class="frame board">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Gabung dua tabel CSV</h1>
+        <p>Pilih kolom kunci, lihat kunci yang menggandakan baris, lalu periksa hasil sebelum mengunduh.</p>
+      </div>
+      <button id="demo" class="secondary" type="button">Muat contoh praktikum</button>
+    </section>
+
+    <section class="workspace" aria-label="Data sumber dan aturan gabung">
+      <div class="sources">
+        <section class="source" aria-labelledby="left-title">
+          <div class="source-top">
+            <div><h2 id="left-title">Tabel kiri</h2><p id="left-name" class="filename">Belum ada CSV</p></div>
+            <button id="left-open" class="secondary" type="button" aria-label="Pilih CSV kiri">Pilih CSV</button>
+            <input id="left-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
+          </div>
+          <div class="file-fields">
+            <label for="left-separator">Pemisah
+              <select id="left-separator"><option value="comma">Koma (,)</option><option value="semicolon">Titik koma (;)</option><option value="tab">Tab</option></select>
+            </label>
+            <label for="left-key">Kolom kunci
+              <select id="left-key" disabled><option value="">Pilih CSV kiri</option></select>
+            </label>
+          </div>
+          <p class="file-note" id="left-note" role="status">UTF-8, dengan nama kolom di baris pertama.</p>
+        </section>
+
+        <section class="source" aria-labelledby="right-title">
+          <div class="source-top">
+            <div><h2 id="right-title">Tabel kanan</h2><p id="right-name" class="filename">Belum ada CSV</p></div>
+            <button id="right-open" class="secondary" type="button" aria-label="Pilih CSV kanan">Pilih CSV</button>
+            <input id="right-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
+          </div>
+          <div class="file-fields">
+            <label for="right-separator">Pemisah
+              <select id="right-separator"><option value="comma">Koma (,)</option><option value="semicolon">Titik koma (;)</option><option value="tab">Tab</option></select>
+            </label>
+            <label for="right-key">Kolom kunci
+              <select id="right-key" disabled><option value="">Pilih CSV kanan</option></select>
+            </label>
+          </div>
+          <p class="file-note" id="right-note" role="status">UTF-8, dengan nama kolom di baris pertama.</p>
+        </section>
+      </div>
+      <form id="join-form" class="rulebar">
+        <div class="join-control">
+          <label for="mode">Jenis gabung
+            <select id="mode" aria-describedby="mode-help">
+              <option value="inner">INNER JOIN</option>
+              <option value="left">LEFT JOIN</option>
+              <option value="full" selected>FULL OUTER JOIN</option>
+            </select>
+          </label>
+          <p id="mode-help">Sertakan baris yang tidak berpasangan dari kedua tabel.</p>
+        </div>
+        <label class="check"><input id="trim" type="checkbox"> Pangkas spasi di tepi kunci</label>
+        <button id="run" type="submit" class="primary" disabled>Gabungkan</button>
+      </form>
+    </section>
+    <div class="status-row">
+      <p id="notice" class="notice" role="status" aria-live="polite"></p>
+      <button id="clear" class="quiet" type="button" hidden>Bersihkan sesi</button>
+    </div>
+
+    <section id="empty" class="empty" aria-labelledby="empty-title">
+      <div>
+        <h2 id="empty-title">Pratinjau gabungan</h2>
+        <p>Unggah dua CSV dan pilih kolom kunci masing-masing, atau muat contoh untuk langsung melihat hasilnya.</p>
+      </div>
+      <div class="example-math">
+        <span>Untuk satu kunci yang sama</span>
+        <strong>2 × 2 = 4</strong>
+        <span>2 baris kiri dan 2 baris kanan menghasilkan 4 pasangan.</span>
+      </div>
+    </section>
+
+    <section id="report" aria-labelledby="report-title" hidden>
+      <div class="report-head">
+        <div>
+          <h2 id="report-title">Hasil gabungan</h2>
+          <p id="report-meta" class="report-meta"></p>
+          <p id="stale" class="stale" hidden>Menampilkan hasil terakhir. Klik Gabungkan untuk memakai pilihan baru.</p>
+        </div>
+        <button id="download" class="secondary" type="button">Unduh CSV hasil</button>
+      </div>
+      <dl class="totals">
+        <div class="total"><dt>Baris hasil</dt><dd id="projected">0</dd></div>
+        <div><dt>Pasangan dari kunci sama</dt><dd id="pairs">0</dd></div>
+        <div><dt>Baris kiri tanpa pasangan</dt><dd id="left-only">0</dd></div>
+        <div><dt>Baris kanan tanpa pasangan</dt><dd id="right-only">0</dd></div>
+      </dl>
+      <p id="limit-note" class="limit-note" hidden></p>
+
+      <div class="report-grid">
+        <section class="details" aria-labelledby="group-title">
+          <header class="details-head">
+            <div><h3 id="group-title">Dampak kunci</h3><p id="group-note"></p></div>
+          </header>
+          <div class="group-tools">
+            <label for="group-search"><span class="sr-only">Cari kunci</span>
+              <input id="group-search" type="search" placeholder="Cari kunci…" maxlength="100">
+            </label>
+            <label class="filter-label" for="group-filter"><span class="sr-only">Saring dampak kunci</span>
+              <select id="group-filter">
+                <option value="all">Semua kunci</option>
+                <option value="multiply">Menggandakan</option>
+                <option value="unmatched">Tanpa pasangan</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel dampak kunci">
+            <table id="group-table">
+              <thead><tr><th scope="col">Kunci</th><th scope="col">Kiri</th><th scope="col">Kanan</th><th scope="col">Pasangan</th></tr></thead>
+              <tbody id="group-rows"></tbody>
+            </table>
+          </div>
+          <p id="blank-note" class="detail-foot"></p>
+        </section>
+
+        <section class="details" aria-labelledby="preview-title">
+          <header class="details-head">
+            <div><h3 id="preview-title">Pratinjau baris</h3><p id="preview-note"></p></div>
+          </header>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel pratinjau gabungan">
+            <table id="preview-table"><thead></thead><tbody></tbody></table>
+          </div>
+          <p class="detail-foot"><strong>∅</strong> sisi tanpa pasangan · <em>kosong</em> nilai kosong dari CSV</p>
+        </section>
+      </div>
+    </section>
+    <footer class="foot">Data diproses di browser. Hasil terakhir disimpan di perangkat jika penyimpanan browser tersedia.</footer>
+  </main>
+  <script>
+'use strict';
+
+const TautCore = (() => {
+  const MAX_INPUT_BYTES = 512 * 1024;
+  const MAX_INPUT_ROWS = 10000;
+  const MAX_COLUMNS = 24;
+  const MAX_CELL = 8192;
+  const MAX_EXPORT_ROWS = 20000;
+  const MAX_EXPORT_BYTES = 8 * 1024 * 1024;
+  const MODES = ['inner', 'left', 'full'];
+  const SEPARATORS = { comma: ',', semicolon: ';', tab: '\t' };
+  const utf8 = new TextEncoder();
+  const alphabetic = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+
+  function parseCsv(source, separator = 'comma') {
+    if (typeof source !== 'string' || utf8.encode(source).length > MAX_INPUT_BYTES) {
+      throw new Error('CSV harus berupa teks UTF-8 maksimal 512 KiB.');
+    }
+    if (source.includes('\0')) throw new Error('CSV mengandung karakter NUL.');
+    const delimiter = SEPARATORS[separator];
+    if (!Object.hasOwn(SEPARATORS, separator)) throw new Error('Pemisah CSV tidak dikenal.');
+
+    const input = source.replace(/^\uFEFF/, '');
+    const records = [];
+    let cells = [];
+    let value = '';
+    let state = 'plain';
+    let used = false;
+    let line = 1;
+    let start = 1;
+
+    const append = char => {
+      value += char;
+      if (value.length > MAX_CELL) throw new Error('Sel terlalu panjang pada baris ' + start + '.');
+    };
+    const finishCell = () => {
+      cells.push(value);
+      if (cells.length > MAX_COLUMNS) throw new Error('Lebih dari 24 kolom pada baris ' + start + '.');
+      value = '';
+      state = 'plain';
+    };
+    const finishRow = () => {
+      if (!used) return;
+      finishCell();
+      records.push({ cells, line: start });
+      if (records.length > MAX_INPUT_ROWS + 1) throw new Error('CSV memuat lebih dari 10.000 baris data.');
+      cells = [];
+      used = false;
+    };
+
+    for (let i = 0; i < input.length; i++) {
+      const char = input[i];
+      const newline = char === '\r' || char === '\n';
+      if (state === 'quoted') {
+        if (char === '"' && input[i + 1] === '"') {
+          append('"');
+          i++;
+        } else if (char === '"') {
+          state = 'closed';
+        } else if (newline) {
+          const crlf = char === '\r' && input[i + 1] === '\n';
+          append(crlf ? '\r\n' : char);
+          if (crlf) i++;
+          line++;
+        } else {
+          append(char);
+        }
+        continue;
+      }
+      if (newline) {
+        finishRow();
+        if (char === '\r' && input[i + 1] === '\n') i++;
+        start = ++line;
+        continue;
+      }
+      used = true;
+      if (char === delimiter) {
+        finishCell();
+      } else if (state === 'closed') {
+        throw new Error('Ada karakter setelah kutip penutup pada baris ' + line + '.');
+      } else if (char === '"') {
+        if (value !== '') throw new Error('Kutip pembuka tidak pada awal sel di baris ' + line + '.');
+        state = 'quoted';
+      } else {
+        append(char);
+      }
+    }
+    if (state === 'quoted') throw new Error('Kutip belum ditutup pada baris ' + start + '.');
+    finishRow();
+
+    if (records.length === 0) throw new Error('CSV belum memiliki header.');
+    const headers = records[0].cells.map(value => value.trim());
+    if (headers.some(name => !name || /[\u0000-\u001F\u007F]/.test(name) || name.length > 100)) {
+      throw new Error('Header harus berisi nama kolom yang terdiri atas 1–100 karakter tanpa karakter kontrol.');
+    }
+    if (new Set(headers).size !== headers.length) throw new Error('Nama kolom di header harus unik.');
+    const rows = records.slice(1).map(record => {
+      if (record.cells.length !== headers.length) {
+        throw new Error('Baris ' + record.line + ' memiliki ' + record.cells.length +
+          ' kolom, seharusnya ' + headers.length + '.');
+      }
+      return record.cells;
+    });
+    return { headers, rows };
+  }
+
+  function indexRows(rows, column, trim) {
+    const byKey = new Map();
+    const keys = [];
+    let blank = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const value = trim ? rows[i][column].trim() : rows[i][column];
+      const key = value === '' ? null : value;
+      keys.push(key);
+      if (key === null) {
+        blank++;
+        continue;
+      }
+      const bucket = byKey.get(key);
+      if (bucket) bucket.push(i);
+      else byKey.set(key, [i]);
+    }
+    return { byKey, keys, blank };
+  }
+
+  function planJoin(left, right, options) {
+    const { mode, leftKey, rightKey, trim } = options;
+    if (!MODES.includes(mode) || typeof trim !== 'boolean') throw new Error('Aturan gabung tidak valid.');
+    const leftColumn = left.headers.indexOf(leftKey);
+    const rightColumn = right.headers.indexOf(rightKey);
+    if (leftColumn < 0 || rightColumn < 0) throw new Error('Pilih kolom kunci dari setiap tabel.');
+    const l = indexRows(left.rows, leftColumn, trim);
+    const r = indexRows(right.rows, rightColumn, trim);
+    const keys = new Set([...l.byKey.keys(), ...r.byKey.keys()]);
+    let pairs = 0;
+    let onlyLeft = l.blank;
+    let onlyRight = r.blank;
+    const groups = [];
+    for (const key of keys) {
+      const leftCount = l.byKey.get(key)?.length ?? 0;
+      const rightCount = r.byKey.get(key)?.length ?? 0;
+      const combinations = leftCount * rightCount;
+      const multiplies = leftCount > 0 && rightCount > 0 && (leftCount > 1 || rightCount > 1);
+      pairs += combinations;
+      if (rightCount === 0) onlyLeft += leftCount;
+      if (leftCount === 0) onlyRight += rightCount;
+      groups.push({ key, leftCount, rightCount, combinations, multiplies });
+    }
+    groups.sort((a, b) => b.combinations - a.combinations || alphabetic(a.key, b.key));
+
+    const headers = left.headers.map(name => 'Kiri.' + name).concat(right.headers.map(name => 'Kanan.' + name));
+    const projected = pairs + (mode === 'inner' ? 0 : onlyLeft) + (mode === 'full' ? onlyRight : 0);
+
+    function *rows() {
+      const emptyLeft = Array(left.headers.length).fill(null);
+      const emptyRight = Array(right.headers.length).fill(null);
+      // Preserve CSV order, even when several rows share the same key.
+      for (let i = 0; i < left.rows.length; i++) {
+        const matches = r.byKey.get(l.keys[i]);
+        if (matches) {
+          for (const j of matches) yield left.rows[i].concat(right.rows[j]);
+        } else if (mode !== 'inner') {
+          yield left.rows[i].concat(emptyRight);
+        }
+      }
+      if (mode === 'full') {
+        for (let j = 0; j < right.rows.length; j++) {
+          if (!l.byKey.has(r.keys[j])) yield emptyLeft.concat(right.rows[j]);
+        }
+      }
+    }
+
+    return { mode, headers, leftColumnCount: left.headers.length, groups, rows, pairs, onlyLeft, onlyRight, projected,
+      blankLeft: l.blank, blankRight: r.blank };
+  }
+
+  function preview(plan, limit) {
+    const result = [];
+    if (limit <= 0) return result;
+    for (const row of plan.rows()) {
+      result.push(row);
+      if (result.length === limit) break;
+    }
+    return result;
+  }
+
+  function csvCell(value) {
+    if (value === null) return '';
+    // Prefix values that a spreadsheet may read as formulas.
+    const safe = /^[\t\r\n]|^[\s\uFEFF]*[=+@-]/u.test(value) ? "'" + value : value;
+    return /[",\r\n]/.test(safe) ? '"' + safe.replaceAll('"', '""') + '"' : safe;
+  }
+
+  function buildCsv(plan) {
+    if (plan.projected > MAX_EXPORT_ROWS) {
+      throw new Error('Ekspor dibatasi 20.000 baris. Gunakan jenis gabung atau kolom kunci lain.');
+    }
+    const chunks = [];
+    let bytes = 0;
+    const append = row => {
+      const chunk = utf8.encode(row.map(csvCell).join(',') + '\r\n');
+      bytes += chunk.length;
+      if (bytes > MAX_EXPORT_BYTES) {
+        throw new Error('Hasil CSV melebihi 8 MiB. Gunakan jenis gabung atau kolom kunci lain.');
+      }
+      chunks.push(chunk);
+    };
+    append(plan.headers);
+    for (const row of plan.rows()) append(row);
+    if (chunks.length - 1 !== plan.projected) throw new Error('Jumlah baris hasil berbeda dari prakiraan.');
+    return chunks;
+  }
+
+  return Object.freeze({ MAX_INPUT_BYTES, MAX_EXPORT_ROWS, parseCsv, planJoin, preview, buildCsv });
+})();
+
+if (typeof module !== 'undefined') module.exports = TautCore;
+'use strict';
+
+(() => {
+  const { MAX_INPUT_BYTES, MAX_EXPORT_ROWS, parseCsv, planJoin, preview, buildCsv } = TautCore;
+  const STORAGE = 'tauttabel.last.v1';
+  const SIDES = ['left', 'right'];
+  const DEMO = {
+    left: {
+      name: 'anggota-praktikum.csv',
+      text: 'kelompok,anggota\nP01,Alya\nP01,Damar\nP02,Raka\nP04,Nisa\n,Asri\nP03,Tegar\n'
+    },
+    right: {
+      name: 'sesi-praktikum.csv',
+      text: 'kelompok,sesi,ruang\nP01,Senin 09.00,Lab A\nP01,Rabu 13.00,Lab B\nP02,Selasa 10.00,Lab A\nP05,Kamis 11.00,Lab C\n,Jumat 09.30,Lab B\n'
+    }
+  };
+  const JOIN_LABELS = { inner: 'INNER JOIN', left: 'LEFT JOIN', full: 'FULL OUTER JOIN' };
+  const JOIN_HELP = {
+    inner: 'Tampilkan hanya baris yang punya pasangan.',
+    left: 'Sertakan baris kiri yang tidak memiliki pasangan.',
+    full: 'Sertakan baris yang tidak berpasangan dari kedua tabel.'
+  };
+  const byId = id => document.getElementById(id);
+  const el = (tag, value = '', className = '') => {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    if (className) node.className = className;
+    return node;
+  };
+  const format = new Intl.NumberFormat('id-ID');
+  const n = value => format.format(value);
+  const sides = Object.fromEntries(SIDES.map(side => [side, {
+    payload: null, name: '', table: null, pending: false, error: '', ticket: 0,
+    file: byId(side + '-file'), separator: byId(side + '-separator'), key: byId(side + '-key')
+  }]));
+  let active = null;
+  let exporting = false;
+  let example = false;
+
+  function notice(message = '', state = '') {
+    byId('notice').textContent = message;
+    byId('notice').dataset.state = state;
+  }
+
+  function updateActions() {
+    byId('run').disabled = SIDES.some(side => !sides[side].table || sides[side].pending);
+    byId('clear').hidden = !active && SIDES.every(side => !sides[side].name);
+  }
+
+  function changed() {
+    byId('stale').hidden = !active;
+    updateActions();
+  }
+
+  function showSource(side, preferred = '') {
+    const s = sides[side];
+    const note = byId(side + '-note');
+    const filename = byId(side + '-name');
+    filename.textContent = s.name || 'Belum ada CSV';
+    filename.title = s.name;
+    s.key.disabled = !s.table || s.pending;
+    s.key.replaceChildren();
+    if (s.table) {
+      for (const header of s.table.headers) {
+        const option = el('option', header);
+        option.value = header;
+        s.key.append(option);
+      }
+      if (s.table.headers.includes(preferred)) s.key.value = preferred;
+    } else {
+      const option = el('option', s.pending ? 'Sedang membaca…' : 'Pilih CSV');
+      option.value = '';
+      s.key.append(option);
+    }
+    note.dataset.state = s.error ? 'error' : '';
+    note.textContent = s.error || (s.pending ? 'Membaca berkas…' : s.table ?
+      n(s.table.rows.length) + ' baris data · ' + n(s.table.headers.length) + ' kolom' :
+      'UTF-8, dengan nama kolom di baris pertama.');
+    updateActions();
+  }
+
+  function parseSource(side, preferred = '') {
+    const s = sides[side];
+    if (!s.payload) return;
+    try {
+      s.table = parseCsv(s.payload.text, s.separator.value);
+      s.error = '';
+    } catch (error) {
+      s.table = null;
+      s.error = error.message + ' Periksa pemisah atau pilih berkas lain.';
+    }
+    showSource(side, preferred);
+  }
+
+  async function readSource(side) {
+    const s = sides[side];
+    const file = s.file.files[0];
+    s.file.value = '';
+    if (!file) return;
+    const ticket = ++s.ticket;
+    const previousKey = s.key.value;
+    const fileName = file.name.slice(0, 180) || 'data.csv';
+    Object.assign(s, { payload: null, name: fileName, table: null, pending: true, error: '' });
+    example = false;
+    changed();
+    notice();
+    showSource(side);
+    try {
+      if (file.size > MAX_INPUT_BYTES) throw new Error('Berkas melebihi 512 KiB.');
+      const bytes = await file.arrayBuffer();
+      if (ticket !== s.ticket) return;
+      let content;
+      try {
+        content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch {
+        throw new Error('Berkas harus disimpan sebagai CSV UTF-8.');
+      }
+      s.payload = { name: fileName, text: content };
+      s.pending = false;
+      parseSource(side, previousKey);
+    } catch (error) {
+      if (ticket !== s.ticket) return;
+      s.pending = false;
+      s.error = (error.message || 'Berkas gagal dibaca.') + ' Pilih berkas lain.';
+      showSource(side);
+    }
+  }
+
+  function options() {
+    return { mode: byId('mode').value, trim: byId('trim').checked,
+      leftKey: sides.left.key.value, rightKey: sides.right.key.value };
+  }
+
+  function snapshot(rule) {
+    const source = side => ({ ...sides[side].payload, separator: sides[side].separator.value });
+    return { schema: 1, example, left: source('left'), right: source('right'), rule };
+  }
+
+  function readSnapshot(data) {
+    if (!data || data.schema !== 1 || typeof data.example !== 'boolean' || !data.rule) {
+      throw new Error('Format simpanan tidak dikenal.');
+    }
+    const tables = SIDES.map(side => {
+      const file = data[side];
+      if (!file || typeof file.name !== 'string' || !file.name || file.name.length > 180 ||
+          typeof file.separator !== 'string' || typeof file.text !== 'string') {
+        throw new Error('Data sumber tersimpan tidak lengkap.');
+      }
+      return parseCsv(file.text, file.separator);
+    });
+    const plan = planJoin(tables[0], tables[1], data.rule);
+
+    for (const [index, side] of SIDES.entries()) {
+      const s = sides[side];
+      const payload = data[side];
+      s.ticket++;
+      Object.assign(s, { payload, name: payload.name, pending: false, error: '', table: tables[index] });
+      s.separator.value = payload.separator;
+      showSource(side, side === 'left' ? data.rule.leftKey : data.rule.rightKey);
+    }
+    example = data.example;
+    byId('mode').value = data.rule.mode;
+    byId('mode-help').textContent = JOIN_HELP[data.rule.mode];
+    byId('trim').checked = data.rule.trim;
+    return plan;
+  }
+
+  function save(data, message) {
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(data));
+      notice(message, 'success');
+    } catch {
+      notice('Hasil tersedia di halaman ini. Penyimpanan browser penuh atau tidak tersedia.', 'error');
+    }
+  }
+
+  function showReport(data, plan) {
+    active = { data, plan };
+    byId('empty').hidden = true;
+    byId('report').hidden = false;
+    byId('stale').hidden = true;
+    byId('report-meta').textContent = (data.example ? 'Data contoh fiktif · ' : '') +
+      JOIN_LABELS[plan.mode] + ' · ' + data.left.name + ' [' + data.rule.leftKey + '] ↔ ' +
+      data.right.name + ' [' + data.rule.rightKey + ']' + (data.rule.trim ? ' · spasi dipangkas' : '');
+    byId('projected').textContent = n(plan.projected);
+    byId('pairs').textContent = n(plan.pairs);
+    byId('left-only').textContent = n(plan.onlyLeft);
+    byId('right-only').textContent = n(plan.onlyRight);
+    const limited = plan.projected > MAX_EXPORT_ROWS;
+    byId('limit-note').hidden = !limited;
+    byId('limit-note').textContent = 'Ekspor melebihi 20.000 baris. Pratinjau tetap tersedia. Ganti kunci atau jenis gabung untuk mengurangi hasil.';
+    byId('download').disabled = limited || exporting;
+    byId('blank-note').textContent = 'Kunci kosong · ' + n(plan.blankLeft) + ' baris kiri, ' +
+      n(plan.blankRight) + ' baris kanan. Kunci kosong tidak dipasangkan.';
+    byId('group-filter').value = 'all';
+    byId('group-search').value = '';
+    renderGroups();
+    renderPreview();
+    updateActions();
+  }
+
+  function renderGroups() {
+    if (!active) return;
+    const selected = byId('group-filter').value;
+    const term = byId('group-search').value;
+    const list = active.plan.groups.filter(group => {
+      if (term && !group.key.includes(term)) return false;
+      if (selected === 'multiply') return group.multiplies;
+      if (selected === 'unmatched') return group.combinations === 0;
+      return true;
+    });
+    const shown = list.slice(0, 20);
+    const data = document.createDocumentFragment();
+    for (const group of shown) {
+      const row = el('tr');
+      const heading = el('th');
+      heading.scope = 'row';
+      const keyLabel = el('span', group.key, 'key-value');
+      keyLabel.title = group.key;
+      heading.append(keyLabel);
+      if (group.multiplies) {
+        heading.append(el('span', 'Menggandakan', 'group-mark'));
+        row.dataset.risk = 'multiply';
+      }
+      row.append(heading, ...[group.leftCount, group.rightCount, group.combinations].map(value => el('td', n(value))));
+      data.append(row);
+    }
+    if (shown.length === 0) data.append(messageRow('Tidak ada kunci untuk filter ini.', 4));
+    byId('group-rows').replaceChildren(data);
+    byId('group-note').textContent = n(shown.length) + ' dari ' + n(list.length) + ' kunci · urut pasangan terbanyak';
+  }
+
+  function messageRow(message, columns) {
+    const row = el('tr');
+    const cell = el('td', message);
+    cell.colSpan = columns;
+    row.append(cell);
+    return row;
+  }
+
+  function renderPreview() {
+    const { plan, data } = active;
+    const table = byId('preview-table');
+    const samples = preview(plan, 18);
+    const firstRight = plan.leftColumnCount;
+    const headings = el('tr');
+    plan.headers.forEach((value, index) => {
+      const th = el('th', value, index === firstRight ? 'right-col' : '');
+      th.scope = 'col';
+      headings.append(th);
+    });
+    table.tHead.replaceChildren(headings);
+
+    const rows = document.createDocumentFragment();
+    let clipped = false;
+    for (const sample of samples) {
+      const row = el('tr');
+      sample.forEach((value, index) => {
+        const cell = el('td', '', index === firstRight ? 'right-col' : '');
+        if (value === null) {
+          const missing = el('span', '∅', 'absent');
+          missing.setAttribute('aria-label', 'Sisi tanpa pasangan');
+          cell.append(missing);
+        } else if (value === '') {
+          cell.append(el('span', 'kosong', 'input-empty'));
+        } else if (value.length > 140) {
+          cell.textContent = value.slice(0, 140) + '…';
+          clipped = true;
+        } else {
+          cell.textContent = value;
+        }
+        row.append(cell);
+      });
+      rows.append(row);
+    }
+    if (samples.length === 0) rows.append(messageRow(
+      'Belum ada baris yang cocok untuk ' + JOIN_LABELS[data.rule.mode] + '.', plan.headers.length));
+    table.tBodies[0].replaceChildren(rows);
+    byId('preview-note').textContent = n(samples.length) + ' dari ' + n(plan.projected) +
+      ' baris · urut dari CSV kiri' + (clipped ? ' · sel panjang diringkas' : '');
+  }
+
+  async function download() {
+    if (!active || exporting || active.plan.projected > MAX_EXPORT_ROWS) return;
+    const current = active;
+    exporting = true;
+    byId('download').disabled = true;
+    byId('download').textContent = 'Menyiapkan CSV…';
+    try {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (active !== current) return;
+      const chunks = buildCsv(current.plan);
+      const url = URL.createObjectURL(new Blob(chunks, { type: 'text/csv;charset=utf-8' }));
+      const anchor = el('a');
+      anchor.href = url;
+      anchor.download = 'tauttabel-' + current.plan.mode + '.csv';
+      anchor.hidden = true;
+      document.body.append(anchor);
+      try {
+        anchor.click();
+      } finally {
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+      notice('Unduhan disiapkan · ' + n(current.plan.projected) + ' baris data.', 'success');
+    } catch (error) {
+      notice(error.message || 'CSV gagal disiapkan.', 'error');
+    } finally {
+      exporting = false;
+      byId('download').textContent = 'Unduh CSV hasil';
+      byId('download').disabled = !active || active.plan.projected > MAX_EXPORT_ROWS;
+    }
+  }
+
+  for (const side of SIDES) {
+    const s = sides[side];
+    byId(side + '-open').addEventListener('click', () => s.file.click());
+    s.file.addEventListener('change', () => readSource(side));
+    s.separator.addEventListener('change', () => {
+      parseSource(side, s.key.value);
+      changed();
+    });
+    s.key.addEventListener('change', changed);
+  }
+  byId('mode').addEventListener('change', event => {
+    byId('mode-help').textContent = JOIN_HELP[event.target.value];
+    changed();
+  });
+  byId('trim').addEventListener('change', changed);
+  byId('group-filter').addEventListener('change', renderGroups);
+  byId('group-search').addEventListener('input', renderGroups);
+  byId('download').addEventListener('click', download);
+  byId('join-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (byId('run').disabled) return;
+    try {
+      const rule = options();
+      const state = snapshot(rule);
+      const plan = planJoin(sides.left.table, sides.right.table, rule);
+      showReport(state, plan);
+      save(state, 'Penggabungan selesai.');
+    } catch (error) {
+      notice(error.message || 'Penggabungan gagal.', 'error');
+    }
+  });
+  byId('demo').addEventListener('click', () => {
+    const data = {
+      schema: 1, example: true,
+      left: { ...DEMO.left, separator: 'comma' }, right: { ...DEMO.right, separator: 'comma' },
+      rule: { mode: 'full', leftKey: 'kelompok', rightKey: 'kelompok', trim: false }
+    };
+    showReport(data, readSnapshot(data));
+    save(data, 'Contoh praktikum fiktif dimuat.');
+  });
+  byId('clear').addEventListener('click', () => {
+    if (!window.confirm('Hapus data sumber dan hasil terakhir di browser ini?')) return;
+    active = null;
+    example = false;
+    for (const side of SIDES) {
+      const s = sides[side];
+      s.ticket++;
+      Object.assign(s, { payload: null, name: '', table: null, pending: false, error: '' });
+      s.separator.value = 'comma';
+      showSource(side);
+    }
+    byId('mode').value = 'full';
+    byId('mode-help').textContent = JOIN_HELP.full;
+    byId('trim').checked = false;
+    byId('empty').hidden = false;
+    byId('report').hidden = true;
+    byId('group-rows').replaceChildren();
+    byId('preview-table').tHead.replaceChildren();
+    byId('preview-table').tBodies[0].replaceChildren();
+    byId('report-meta').textContent = '';
+    try {
+      localStorage.removeItem(STORAGE);
+      notice('Data sesi dihapus.', 'success');
+    } catch {
+      notice('Tampilan dikosongkan. Browser menolak menghapus simpanan.', 'error');
+    }
+    byId('left-open').focus();
+  });
+
+  try {
+    const saved = localStorage.getItem(STORAGE);
+    if (saved) {
+      const data = JSON.parse(saved);
+      showReport(data, readSnapshot(data));
+      notice('Hasil terakhir dimuat dari browser.', 'success');
+    }
+  } catch {
+    notice('Hasil tersimpan tidak dapat dibuka. Pilih CSV atau muat contoh untuk memulai.', 'error');
+  }
+})();
+  </script>
+</body>
+</html>

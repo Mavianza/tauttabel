@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TautTabel · Gabung dua CSV</title>
+  <style>/*__STYLE__*/</style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame mast-inner">
+      <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i></span>TautTabel</div>
+      <span class="mast-context">Penggabung CSV lokal</span>
+    </div>
+  </header>
+  <main class="frame board">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Gabung dua tabel CSV</h1>
+        <p>Pilih kolom kunci, lihat kunci yang menggandakan baris, lalu periksa hasil sebelum mengunduh.</p>
+      </div>
+      <button id="demo" class="secondary" type="button">Muat contoh praktikum</button>
+    </section>
+
+    <section class="workspace" aria-label="Data sumber dan aturan gabung">
+      <div class="sources">
+        <section class="source" aria-labelledby="left-title">
+          <div class="source-top">
+            <div><h2 id="left-title">Tabel kiri</h2><p id="left-name" class="filename">Belum ada CSV</p></div>
+            <button id="left-open" class="secondary" type="button" aria-label="Pilih CSV kiri">Pilih CSV</button>
+            <input id="left-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
+          </div>
+          <div class="file-fields">
+            <label for="left-separator">Pemisah
+              <select id="left-separator"><option value="comma">Koma (,)</option><option value="semicolon">Titik koma (;)</option><option value="tab">Tab</option></select>
+            </label>
+            <label for="left-key">Kolom kunci
+              <select id="left-key" disabled><option value="">Pilih CSV kiri</option></select>
+            </label>
+          </div>
+          <p class="file-note" id="left-note" role="status">UTF-8, dengan nama kolom di baris pertama.</p>
+        </section>
+
+        <section class="source" aria-labelledby="right-title">
+          <div class="source-top">
+            <div><h2 id="right-title">Tabel kanan</h2><p id="right-name" class="filename">Belum ada CSV</p></div>
+            <button id="right-open" class="secondary" type="button" aria-label="Pilih CSV kanan">Pilih CSV</button>
+            <input id="right-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
+          </div>
+          <div class="file-fields">
+            <label for="right-separator">Pemisah
+              <select id="right-separator"><option value="comma">Koma (,)</option><option value="semicolon">Titik koma (;)</option><option value="tab">Tab</option></select>
+            </label>
+            <label for="right-key">Kolom kunci
+              <select id="right-key" disabled><option value="">Pilih CSV kanan</option></select>
+            </label>
+          </div>
+          <p class="file-note" id="right-note" role="status">UTF-8, dengan nama kolom di baris pertama.</p>
+        </section>
+      </div>
+      <form id="join-form" class="rulebar">
+        <div class="join-control">
+          <label for="mode">Jenis gabung
+            <select id="mode" aria-describedby="mode-help">
+              <option value="inner">INNER JOIN</option>
+              <option value="left">LEFT JOIN</option>
+              <option value="full" selected>FULL OUTER JOIN</option>
+            </select>
+          </label>
+          <p id="mode-help">Sertakan baris yang tidak berpasangan dari kedua tabel.</p>
+        </div>
+        <label class="check"><input id="trim" type="checkbox"> Pangkas spasi di tepi kunci</label>
+        <button id="run" type="submit" class="primary" disabled>Gabungkan</button>
+      </form>
+    </section>
+    <div class="status-row">
+      <p id="notice" class="notice" role="status" aria-live="polite"></p>
+      <button id="clear" class="quiet" type="button" hidden>Bersihkan sesi</button>
+    </div>
+
+    <section id="empty" class="empty" aria-labelledby="empty-title">
+      <div>
+        <h2 id="empty-title">Pratinjau gabungan</h2>
+        <p>Unggah dua CSV dan pilih kolom kunci masing-masing, atau muat contoh untuk langsung melihat hasilnya.</p>
+      </div>
+      <div class="example-math">
+        <span>Untuk satu kunci yang sama</span>
+        <strong>2 × 2 = 4</strong>
+        <span>2 baris kiri dan 2 baris kanan menghasilkan 4 pasangan.</span>
+      </div>
+    </section>
+
+    <section id="report" aria-labelledby="report-title" hidden>
+      <div class="report-head">
+        <div>
+          <h2 id="report-title">Hasil gabungan</h2>
+          <p id="report-meta" class="report-meta"></p>
+          <p id="stale" class="stale" hidden>Menampilkan hasil terakhir. Klik Gabungkan untuk memakai pilihan baru.</p>
+        </div>
+        <button id="download" class="secondary" type="button">Unduh CSV hasil</button>
+      </div>
+      <dl class="totals">
+        <div class="total"><dt>Baris hasil</dt><dd id="projected">0</dd></div>
+        <div><dt>Pasangan dari kunci sama</dt><dd id="pairs">0</dd></div>
+        <div><dt>Baris kiri tanpa pasangan</dt><dd id="left-only">0</dd></div>
+        <div><dt>Baris kanan tanpa pasangan</dt><dd id="right-only">0</dd></div>
+      </dl>
+      <p id="limit-note" class="limit-note" hidden></p>
+
+      <div class="report-grid">
+        <section class="details" aria-labelledby="group-title">
+          <header class="details-head">
+            <div><h3 id="group-title">Dampak kunci</h3><p id="group-note"></p></div>
+          </header>
+          <div class="group-tools">
+            <label for="group-search"><span class="sr-only">Cari kunci</span>
+              <input id="group-search" type="search" placeholder="Cari kunci…" maxlength="100">
+            </label>
+            <label class="filter-label" for="group-filter"><span class="sr-only">Saring dampak kunci</span>
+              <select id="group-filter">
+                <option value="all">Semua kunci</option>
+                <option value="multiply">Menggandakan</option>
+                <option value="unmatched">Tanpa pasangan</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel dampak kunci">
+            <table id="group-table">
+              <thead><tr><th scope="col">Kunci</th><th scope="col">Kiri</th><th scope="col">Kanan</th><th scope="col">Pasangan</th></tr></thead>
+              <tbody id="group-rows"></tbody>
+            </table>
+          </div>
+          <p id="blank-note" class="detail-foot"></p>
+        </section>
+
+        <section class="details" aria-labelledby="preview-title">
+          <header class="details-head">
+            <div><h3 id="preview-title">Pratinjau baris</h3><p id="preview-note"></p></div>
+          </header>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel pratinjau gabungan">
+            <table id="preview-table"><thead></thead><tbody></tbody></table>
+          </div>
+          <p class="detail-foot"><strong>∅</strong> sisi tanpa pasangan · <em>kosong</em> nilai kosong dari CSV</p>
+        </section>
+      </div>
+    </section>
+    <footer class="foot">Data diproses di browser. Hasil terakhir disimpan di perangkat jika penyimpanan browser tersedia.</footer>
+  </main>
+  <script>
+/*__CORE__*/
+/*__APP__*/
+  </script>
+</body>
+</html>

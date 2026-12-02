@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "request_date": "2026-12-03",
+  "repository": "tauttabel",
+  "payload_sha256": "d35ecee51cf4dd62bf86859b62836ed8101efacfa5e9852f1caed6e05e519f71",
+  "source_repository": "Mavianza/daily-app-publisher",
+  "source_commit": "026e610bfa729d447852a2aad68de760783b6672",
+  "source_run_url": "https://github.com/Mavianza/daily-app-publisher/actions/runs/46934513432",
+  "published_at": "2026-12-02T17:46:13.084833+00:00"
+}
